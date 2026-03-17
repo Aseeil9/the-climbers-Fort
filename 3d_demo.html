@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <title>3D Browser Game Prototype - A9eil</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #111;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        #info {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            z-index: 100;
+            pointer-events: none;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2rem;
+            color: #00f2fe;
+        }
+
+        p {
+            margin: 5px 0 0 0;
+            font-size: 1.2rem;
+            color: #ff0844;
+        }
+    </style>
+    <!-- استدعاء مكتبة Three.js العظيمة (محرك الـ 3D للمتصفح) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+
+<body>
+    <div id="info">
+        <h1>أهلاً بك في عالم الـ 3D داخل المتصفح! 🚀</h1>
+        <p>اضغط واسحب بالماوس لتحريك الكاميرا حول اللوحة</p>
+    </div>
+
+    <script>
+        // 1. إعداد المشهد الأساسي، الكاميرا، والمُعالج (Renderer)
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f0c29);
+        scene.fog = new THREE.FogExp2(0x0f0c29, 0.015); // إضافة ضباب ليعطي عمق
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true; // تفعيل الظلال الواقعية
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // 2. إعداد الإضاءة (سر جمال الـ 3D)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3); // ضوء محيطي خافت
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8); // ضوء شمس موجه
+        dirLight.position.set(20, 50, -20);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        scene.add(dirLight);
+
+        const spotLight = new THREE.SpotLight(0x00f2fe, 2); // كشاف أزرق يعطي لمسة سايبر بانك
+        spotLight.position.set(-10, 30, 10);
+        spotLight.angle = Math.PI / 4;
+        spotLight.penumbra = 0.5;
+        scene.add(spotLight);
+
+        // 3. بناء لوحة لعب (Grid Board) ثلاثية الأبعاد
+        const boardSize = 10;
+        const tileSize = 2.5;
+        const boardGroup = new THREE.Group();
+
+        for (let i = 0; i < boardSize; i++) {
+            for (let j = 0; j < boardSize; j++) {
+                const isEven = (i + j) % 2 === 0;
+                // مكعب لكل مربع في اللوحة
+                const geometry = new THREE.BoxGeometry(tileSize * 0.95, Math.random() * 0.5 + 0.5, tileSize * 0.95);
+                const material = new THREE.MeshStandardMaterial({
+                    color: isEven ? 0x24243e : 0x1f1c2c,
+                    roughness: 0.2, // نعومة السطح
+                    metalness: 0.3  // انعكاس معدني
+                });
+                const tile = new THREE.Mesh(geometry, material);
+
+                // تحديد موقع المكعب لتكوين شبكة 10*10
+                tile.position.x = (i - boardSize / 2 + 0.5) * tileSize;
+                tile.position.z = (j - boardSize / 2 + 0.5) * tileSize;
+                tile.position.y = tile.geometry.parameters.height / 2;
+
+                tile.receiveShadow = true;
+                tile.castShadow = true;
+
+                boardGroup.add(tile);
+            }
+        }
+        scene.add(boardGroup);
+
+        // 4. إنشاء اللاعب (شخصية مجسمة)
+        // لنصنع كرة بلورية تشع ضوءاً
+        const playerGeometry = new THREE.SphereGeometry(1, 32, 32);
+        const playerMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0xff0844,
+            metalness: 0.9,
+            roughness: 0.1,
+            envMapIntensity: 1.0,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.1,
+            emissive: 0x330011 // توهج خفيف
+        });
+        const player = new THREE.Mesh(playerGeometry, playerMaterial);
+
+        // وضعه على أول مربع
+        const startX = (-boardSize / 2 + 0.5) * tileSize;
+        const startZ = (-boardSize / 2 + 0.5) * tileSize;
+        player.position.set(startX, 3, startZ);
+        player.castShadow = true;
+        scene.add(player);
+
+        // 5. التفاعل بالماوس لتحريك الكاميرا (دوران حول اللوحة)
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let cameraAngleX = Math.PI / 4; // زاوية ابتدائية
+        let cameraAngleY = Math.PI / 3;
+
+        document.addEventListener('mousedown', () => isDragging = true);
+        document.addEventListener('mouseup', () => isDragging = false);
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const deltaMove = {
+                    x: e.offsetX - previousMousePosition.x,
+                    y: e.offsetY - previousMousePosition.y
+                };
+                cameraAngleX -= deltaMove.x * 0.005;
+                cameraAngleY -= deltaMove.y * 0.005;
+                // منع الكاميرا من النزول تحت الأرض
+                cameraAngleY = Math.max(0.1, Math.min(Math.PI / 2 - 0.1, cameraAngleY));
+            }
+            previousMousePosition = { x: e.offsetX, y: e.offsetY };
+        });
+
+        // 6. حلقة الرسوم المتحركة (60 إطار في الثانية)
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            // 🌟 كود حركة الشخصية (الطفو الفيزيائي فوق الأرض)
+            player.position.y = 2.5 + Math.sin(time * 4) * 0.5;
+
+            // تغيير ألوان الإضاءة بمرور الوقت لجمالية أكثر
+            spotLight.color.setHSL((time * 0.1) % 1, 1, 0.5);
+
+            // دوران الكاميرا بالاعتماد على الماوس
+            const radius = 35;
+            camera.position.x = radius * Math.sin(cameraAngleX) * Math.cos(cameraAngleY);
+            camera.position.y = radius * Math.sin(cameraAngleY);
+            camera.position.z = radius * Math.cos(cameraAngleX) * Math.cos(cameraAngleY);
+            camera.lookAt(0, 0, 0);
+
+            // تدوير اللوحة كاملة ببطء شديد
+            boardGroup.rotation.y = Math.sin(time * 0.1) * 0.1;
+
+            renderer.render(scene, camera); // رسم المشهد على الشاشة
+        }
+        animate(); // تشغيل المحرك!
+
+        // الاستجابة لتغيير حجم نافذة المتصفح
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+
+</html>

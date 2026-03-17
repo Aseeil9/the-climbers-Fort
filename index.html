@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A9eil Game - تحدي السلم والثعبان</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;800&family=Almarai:wght@300;400;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+
+<body class="setup-mode">
+    <canvas id="bg-decoration-canvas"></canvas>
+    <div id="setup-screen" class="modal">
+        <div class="modal-content setup-card">
+            <!-- Title removed so the background image text shows purely -->
+            <button id="open-how-to-play-btn" class="header-icon-btn action-btn-small"
+                style="position: absolute; top: 15px; right: 15px; font-size: 1.2rem; z-index: 100;"
+                title="كيف تلعب؟">❓</button>
+
+            <div class="setup-teams">
+                <div class="team-setup-box team-a-box">
+                    <h3>الفريق (أ)</h3>
+                    <input type="text" id="name-a" placeholder="اسم الفريق الأول" value="الفريق (أ)">
+                    <div class="emoji-selector" id="emojis-a">
+                        <button class="emoji-btn selected">🦁</button>
+                        <button class="emoji-btn">🐯</button>
+                        <button class="emoji-btn">🐲</button>
+                        <button class="emoji-btn">🐼</button>
+                        <button class="emoji-btn">🦊</button>
+                    </div>
+                </div>
+
+                <div class="team-setup-box team-b-box">
+                    <h3>الفريق (ب)</h3>
+                    <input type="text" id="name-b" placeholder="اسم الفريق الثاني" value="الفريق (ب)">
+                    <div class="emoji-selector" id="emojis-b">
+                        <button class="emoji-btn">🤖</button>
+                        <button class="emoji-btn selected">👾</button>
+                        <button class="emoji-btn">🚀</button>
+                        <button class="emoji-btn">🛸</button>
+                        <button class="emoji-btn">🎈</button>
+                    </div>
+                </div>
+            </div>
+
+            <button id="start-game-btn" class="start-btn-large">ابدأ اللعب الآن! 🚀</button>
+        </div>
+    </div>
+
+    <div class="app-container hidden" id="game-container">
+        <header>
+            <div class="header-controls">
+                <button id="mute-btn" class="header-icon-btn" title="كتم/تشغيل الصوت">🔊</button>
+            </div>
+            <h1 class="glitch-text" data-text="A9eil Game">A9eil Game</h1>
+            <div class="subtitle">فكر باستراتيجية وتحدى خصمك</div>
+        </header>
+
+        <main>
+            <aside class="side-panel right-panel">
+                <div class="stats card">
+                    <h3 class="stats-title">نظام الستريك (الضربات)</h3>
+                    <p class="stats-info">أجب على ٣ أسئلة متتالية بشكل صحيح لتنفيذ "ضربة مضادة" تُرجع خصمك للخلف!</p>
+                    <div class="team-stat team-a">
+                        <div class="streak-counter" id="streak-container-a">
+                            <span class="streak-text">الستريك لـ <span id="name-display-a">الفريق (أ)</span></span>
+                            <div class="streak-pips" id="streak-pips-a"></div>
+                        </div>
+                    </div>
+                    <div class="team-stat team-b">
+                        <div class="streak-counter" id="streak-container-b">
+                            <span class="streak-text">الستريك لـ <span id="name-display-b">الفريق (ب)</span></span>
+                            <div class="streak-pips" id="streak-pips-b"></div>
+                        </div>
+                    </div>
+                    <button onclick="location.reload()" class="reset-link-btn">إعادة ضبط اللعبة</button>
+                    <button id="open-admin-btn" class="admin-link-btn">⚙️ لوحة التحكم</button>
+                </div>
+            </aside>
+
+            <div id="game-board-container">
+                <canvas id="connections-canvas"></canvas>
+                <div id="grid-board"></div>
+                <div id="player-a" class="player-token team-a">أ</div>
+                <div id="player-b" class="player-token team-b">ب</div>
+            </div>
+
+            <aside class="side-panel left-panel">
+                <div class="turn-indicator card">
+                    <h3>الدور الحالي</h3>
+                    <div id="active-team" class="team-a-text">الفريق (أ)</div>
+                </div>
+
+                <div class="difficulty-selection card">
+                    <h3>اختر درجة الصعوبة</h3>
+                    <div class="difficulty-buttons">
+                        <button class="diff-btn" data-level="1">1</button>
+                        <button class="diff-btn" data-level="2">2</button>
+                        <button class="diff-btn" data-level="3">3</button>
+                        <button class="diff-btn" data-level="4">4</button>
+                        <button class="diff-btn" data-level="5">5</button>
+                        <button class="diff-btn streak-btn" data-level="6" style="position: relative;">
+                            6
+                            <span style="position: absolute; top: -5px; right: -5px; font-size: 1rem;">🎬</span>
+                        </button>
+                    </div>
+                    <p class="hint">تقدم بمقدار (ن) من الخطوات! المستوى 6 يحمل التحدي الأكبر والمكافأة الخاصة! 🏆</p>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Question Modal -->
+    <div id="question-modal" class="modal hidden">
+        <div class="modal-content glass">
+            <div class="timer-bar">
+                <div id="timer-progress"></div>
+            </div>
+            <div class="modal-header">
+                <span id="q-difficulty">Question 3</span>
+                <span id="q-timer">45 Seconds</span>
+            </div>
+            <h2 id="question-text">السؤال يظهر هنا؟</h2>
+            <div id="options-container" class="options-grid">
+                <!-- Buttons will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Counter-Strike Modal -->
+    <div id="strike-modal" class="modal hidden">
+        <div class="modal-content glass strike-content">
+            <h2 class="strike-title">⚡ ضربة مضادة! ⚡</h2>
+            <p>لقد أثبتّ جدارتك! اختر كم خطوة تريد إرجاع خصمك للخلف:</p>
+            <div class="strike-options">
+                <button class="strike-btn" onclick="game.executeStrike(1)">
+                    <span class="strike-num">1</span>
+                    <span class="strike-desc">خطوة للخلف</span>
+                </button>
+                <button class="strike-btn" onclick="game.executeStrike(2)">
+                    <span class="strike-num">2</span>
+                    <span class="strike-desc">خطوة للخلف</span>
+                </button>
+                <button class="strike-btn" onclick="game.executeStrike(3)">
+                    <span class="strike-num">3</span>
+                    <span class="strike-desc">خطوة للخلف</span>
+                </button>
+                <button class="strike-btn" onclick="game.executeStrike(4)">
+                    <span class="strike-num">4</span>
+                    <span class="strike-desc">خطوة للخلف</span>
+                </button>
+                <button class="strike-btn" onclick="game.executeStrike(5)">
+                    <span class="strike-num">5</span>
+                    <span class="strike-desc">خطوة للخلف</span>
+                </button>
+                <button class="strike-btn" onclick="game.executeStrike(6)">
+                    <span class="strike-num">6</span>
+                    <span class="strike-desc">خطوة للخلف</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Celebration Video Modal -->
+    <div id="video-modal" class="modal hidden" style="background: rgba(0, 0, 0, 0.85); z-index: 9999;">
+        <div class="modal-content"
+            style="padding: 0; background: transparent; border: none; box-shadow: none; display: flex; justify-content: center; align-items: center; width: auto; max-width: 900px; cursor: pointer;">
+            <video id="celebration-video" src="Video Project 1.mp4"
+                style="max-width: 100%; max-height: 85vh; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.8);"
+                preload="auto"></video>
+            <p style="position: absolute; bottom: -40px; color: white; opacity: 0.7; font-size: 0.9rem;">انقر للتخطي</p>
+        </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="modal hidden">
+        <div class="modal-content glass victory-content">
+            <h1 id="winner-text">الفريق (أ) فاز!</h1>
+            <p>سيطرة مطلقة على اللعبة.</p>
+            <button onclick="location.reload()" class="restart-btn">لعبة جديدة</button>
+        </div>
+    </div>
+    <audio id="bg-music" src="خلفيه.mp3" loop preload="auto"></audio>
+    <audio id="sfx-correct" src="للفوز.mp3" preload="auto"></audio>
+    <audio id="sfx-wrong" src="للخسارة.mp3" preload="auto"></audio>
+    <script src="questions.js"></script>
+    <script src="script.js"></script>
+    <!-- Admin Dashboard Modal -->
+    <div id="admin-modal" class="modal hidden">
+        <div class="modal-content admin-card">
+            <div class="admin-header">
+                <h2>⚙️ لوحة إدارة اللعبة</h2>
+                <button id="close-admin-btn" class="close-btn">&times;</button>
+            </div>
+
+            <div class="admin-tabs">
+                <button class="tab-btn active" data-tab="questions">الأسئلة</button>
+                <button class="tab-btn" data-tab="settings">الإعدادات</button>
+            </div>
+
+            <div id="tab-questions" class="tab-content active">
+                <div class="q-list-header">
+                    <select id="admin-level-select">
+                        <option value="1">المستوى ١</option>
+                        <option value="2">المستوى ٢</option>
+                        <option value="3">المستوى ٣</option>
+                        <option value="4">المستوى ٤</option>
+                        <option value="5">المستوى ٥</option>
+                        <option value="6">المستوى ٦</option>
+                    </select>
+                    <div class="q-actions">
+                        <button id="add-q-btn" class="action-btn-small">إضافة سؤال جديد +</button>
+                        <button id="reset-questions-btn" class="action-btn-small secondary">استعادة الأسئلة الافتراضية
+                            🔄</button>
+                    </div>
+                </div>
+                <div id="questions-manager-list" class="manager-list">
+                    <!-- Questions will be listed here -->
+                </div>
+            </div>
+
+            <div id="tab-settings" class="tab-content">
+                <div class="settings-grid">
+                    <div class="setting-item">
+                        <label>وقت الإجابة (الوقت الفعلي):</label>
+                        <span class="setting-hint">عدد الثواني المتاحة للفريق لقراءة السؤال والتفكير والإجابة عليه قبل
+                            انتهاء الوقت.</span>
+                        <input type="number" id="setting-timer" value="45">
+                    </div>
+                    <div class="setting-item">
+                        <label>عدد السلالم (المساعدات):</label>
+                        <span class="setting-hint">كمية السلالم التي سيتم توزيعها عشوائياً في الخريطة. كل سلم يرفع
+                            الفريق لمربع أعلى.</span>
+                        <input type="number" id="setting-ladders" value="6">
+                    </div>
+                    <div class="setting-item">
+                        <label>عدد الثعابين (الفخاخ):</label>
+                        <span class="setting-hint">كمية الثعابين التي سيتم وضعها عشوائياً. كل ثعبان يُسقط الفريق لمربع
+                            أدنى ويتراجع للخلف.</span>
+                        <input type="number" id="setting-snakes" value="6">
+                    </div>
+                    <div class="setting-item">
+                        <label>نقاط الستريك (الضربة المضادة):</label>
+                        <span class="setting-hint">كم عدد الإجابات الصحيحة المتتالية (بدون خطأ) التي يحتاجها الفريق
+                            للحصول على ضربة مضادة لخصمه؟</span>
+                        <input type="number" id="setting-streak" value="3">
+                    </div>
+                </div>
+
+                <div class="export-import-section">
+                    <h3>💾 النسخ الاحتياطي للأسئلة</h3>
+                    <div class="backup-actions">
+                        <button id="export-btn" class="action-btn-small secondary">تصدير الأسئلة ⬇️</button>
+                        <button id="import-btn-trigger" class="action-btn-small secondary">استيراد الأسئلة ⬆️</button>
+                        <input type="file" id="import-file" accept=".json" class="hidden">
+                    </div>
+                </div>
+
+                <button id="save-settings-btn" class="start-btn-large">حفظ الإعدادات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Question Editor Modal (Overlay) -->
+    <div id="q-editor-modal" class="modal hidden">
+        <div class="modal-content q-editor-card">
+            <h3>تحرير السؤال</h3>
+            <textarea id="edit-q-text" placeholder="نص السؤال..."></textarea>
+            <div class="edit-options">
+                <input type="text" class="edit-opt" id="opt-0" placeholder="الخيار ١">
+                <input type="text" class="edit-opt" id="opt-1" placeholder="الخيار ٢">
+                <input type="text" class="edit-opt" id="opt-2" placeholder="الخيار ٣">
+                <input type="text" class="edit-opt" id="opt-3" placeholder="الخيار ٤">
+            </div>
+            <label>رقم الإجابة الصحيحة (0-3):</label>
+            <input type="number" id="edit-q-correct" min="0" max="3">
+            <div class="editor-actions">
+                <button id="save-q-btn" class="action-btn">حفظ</button>
+                <button id="cancel-q-btn" class="action-btn secondary">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div id="how-to-play-modal" class="modal hidden">
+        <div class="modal-content glass admin-card" style="text-align: right;">
+            <div class="admin-header">
+                <h2>❓ كيف تلعب؟</h2>
+                <button id="close-how-to-play-btn" class="close-btn">&times;</button>
+            </div>
+            <div style="padding: 15px; line-height: 1.8; color: var(--text-color);">
+                <p><strong>الهدف:</strong> الوصول إلى المربع رقم ١٠٠ أولاً للفوز!</p>
+                <p><strong>طريقة اللعب:</strong></p>
+                <ul style="margin-right: 20px;">
+                    <li>في دورك، اختر مستوى الصعوبة (1 إلى 6). الجواب الصحيح يجعلك تتقدم بنفس عدد خطوات المستوى، والجواب
+                        الخاطئ يُرجعك خطوة واحدة للخلف.</li>
+                    <li><strong>السلالم:</strong> تقفز بك للأعلى ✨.</li>
+                    <li><strong>الثعابين:</strong> تُنزلك للأسفل 🐍.</li>
+                    <li><strong>المستوى 6:</strong> يُعتبر الأصعب، وتنتظرك <strong>مكافأة واحتفالية بصرية خاصة</strong>
+                        إذا أجبته بشكل صحيح! 🎬🏆</li>
+                </ul>
+                <p><strong>نظام الضربات (الستريك):</strong></p>
+                <ul style="margin-right: 20px;">
+                    <li>أجب بشكل صحيح على ٣ أسئلة متتالية لتحصل على فرصة توجيه "ضربة مضادة" لخصمك! ستتمكن من إجباره على
+                        التراجع للخلف من خطوة إلى ٦ خطوات حسب اختيارك!</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="game-footer">
+        <p>تم التطوير بواسطة أصيل | <a href="#" target="_blank"
+                style="color: var(--accent-a); text-decoration: none;">Aseil</a></p>
+    </footer>
+
+</body>
+
+</html>
